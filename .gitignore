@@ -1,0 +1,13 @@
+# Hasil kompilasi
+*.exe
+*.out
+*.o
+/build/
+
+# Pengaturan editor
+.vscode/
+.idea/
+
+# Sistem operasi
+.DS_Store
+Thumbs.db
