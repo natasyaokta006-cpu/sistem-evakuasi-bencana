@@ -93,3 +93,32 @@ Salah satu jalur yang ditemukan adalah A → B → D → F, dengan tiga sisi dan
 
 ## Batasan
 Program ini merupakan simulasi pembelajaran struktur data. Program tidak memperoleh data kondisi jalan secara langsung dan tidak menentukan keamanan rute di dunia nyata. Status jalan ditutup harus dimasukkan pengguna. Dalam keadaan darurat, ikuti arahan petugas dan informasi resmi setempat.
+## Panduan Memahami Program
+
+### 1. Graph
+Graph adalah struktur data yang terdiri dari simpul (*vertex*) dan sisi (*edge*). Dalam proyek ini, simpul mewakili lokasi dan sisi mewakili hubungan jalan antarlokasi.
+
+### 2. Adjacency List
+Adjacency List digunakan untuk menyimpan daftar lokasi yang terhubung dengan setiap simpul. Contohnya, lokasi A terhubung dengan B dan C.
+
+### 3. BFS dan Queue
+BFS merupakan metode penelusuran melebar yang menggunakan Queue dengan prinsip FIFO (*First In, First Out*). BFS mencari jalur dengan jumlah sisi paling sedikit pada graph tidak berbobot.
+
+### 4. DFS dan Stack
+DFS merupakan metode penelusuran mendalam yang menggunakan Stack dengan prinsip LIFO (*Last In, First Out*). Dalam program ini, DFS digunakan untuk mencari beberapa jalur alternatif. DFS tidak menjamin jalur terpendek.
+
+### 5. Fungsi Tambahan
+- `addNode()` untuk menambahkan lokasi.
+- `deleteNode()` untuk menghapus lokasi.
+- `searchNode()` untuk mencari lokasi.
+- `addEdge()` untuk menambahkan jalan.
+- `setBlocked()` untuk mengubah status jalan.
+- `displayGraph()` untuk menampilkan graph.
+- `bfs()` untuk pencarian jalur BFS.
+- `dfs()` untuk pencarian jalur DFS.
+
+### 6. Membaca Hasil Program
+Urutan nama lokasi menunjukkan jalur yang dilewati. Jumlah langkah menunjukkan banyaknya sisi yang dilalui, sedangkan jarak merupakan penjumlahan jarak setiap jalan.
+
+### 7. Batasan Program
+Data lokasi dan jarak merupakan simulasi. Program hanya menghindari jalan yang ditandai ditutup oleh pengguna, sehingga bukan aplikasi navigasi atau sistem peringatan bencana nyata.
