@@ -1,15 +1,43 @@
+#include <algorithm>
+#include <cctype>
 #include <iostream>
-#include <vector>
-#include <string>
-#include <unordered_map>
 #include <queue>
 #include <stack>
-#include <algorithm>
-#include <limits>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
 using namespace std;
 
+string toKey(string s) {
+    transform(s.begin(), s.end(), s.begin(),
+              [](unsigned char c) { return static_cast<char>(toupper(c)); });
+    return s;
+}
+
+string readText(const string& prompt) {
+    string value;
+    cout << prompt;
+    getline(cin, value);
+    return value;
+}
+
+int readInt(const string& prompt) {
+    while (true) {
+        string input = readText(prompt);
+        try {
+            size_t pos = 0;
+            int value = stoi(input, &pos);
+            if (pos == input.size()) return value;
+        } catch (...) {}
+        cout << "Input harus berupa angka. Coba lagi.\n";
+    }
+}
+
 struct Node {
-    string code, name, type;
+    string code;
+    string name;
+    string type;
 };
 
 struct Edge {
@@ -26,25 +54,24 @@ private:
 
     void rebuildIndex() {
         index.clear();
-        for (int i = 0; i < (int)nodes.size(); ++i)
-            index[nodes[i].code] = i;
+        for (int i = 0; i < static_cast<int>(nodes.size()); i++)
+            index[toKey(nodes[i].code)] = i;
     }
 
 public:
-    int size() const { return (int)nodes.size(); }
+    int size() const { return static_cast<int>(nodes.size()); }
 
     int searchNode(const string& code) const {
-        auto it = index.find(code);
-        return it == index.end() ? -1 : it->second;
+        auto it = index.find(toKey(code));
+        if (it == index.end()) return -1;
+        return it->second;
     }
 
-    const Node& getNode(int id) const { return nodes.at(id); }
-
     bool addNode(const Node& node) {
-        if (node.code.empty() || node.name.empty() ||
-            searchNode(node.code) != -1) return false;
+        if (node.code.empty() || node.name.empty() || node.type.empty()) return false;
+        if (searchNode(node.code) != -1) return false;
         nodes.push_back(node);
-        adj.emplace_back();
+        adj.push_back({});
         rebuildIndex();
         return true;
     }
@@ -52,21 +79,26 @@ public:
     bool deleteNode(const string& code) {
         int id = searchNode(code);
         if (id == -1) return false;
+
         nodes.erase(nodes.begin() + id);
         adj.erase(adj.begin() + id);
+
         for (auto& edges : adj) {
             edges.erase(remove_if(edges.begin(), edges.end(),
-                [id](const Edge& e) { return e.to == id; }), edges.end());
-            for (auto& e : edges) if (e.to > id) --e.to;
+                                  [id](const Edge& e) { return e.to == id; }), edges.end());
+            for (Edge& e : edges) {
+                if (e.to > id) e.to--;
+            }
         }
         rebuildIndex();
         return true;
     }
 
     bool addEdge(const string& from, const string& to, int meters) {
-        int a = searchNode(from), b = searchNode(to);
+        int a = searchNode(from);
+        int b = searchNode(to);
         if (a == -1 || b == -1 || a == b || meters <= 0) return false;
-        for (const auto& e : adj[a]) if (e.to == b) return false;
+        for (const Edge& e : adj[a]) if (e.to == b) return false;
         adj[a].push_back({b, meters, false});
         adj[b].push_back({a, meters, false});
         return true;
@@ -76,53 +108,56 @@ public:
         int a = searchNode(from), b = searchNode(to);
         if (a == -1 || b == -1) return false;
         bool found = false;
-        for (auto& e : adj[a]) if (e.to == b) { e.blocked = blocked; found = true; }
-        for (auto& e : adj[b]) if (e.to == a) e.blocked = blocked;
+        for (Edge& e : adj[a]) if (e.to == b) { e.blocked = blocked; found = true; }
+        for (Edge& e : adj[b]) if (e.to == a) e.blocked = blocked;
         return found;
     }
 
     int distanceBetween(int a, int b) const {
-        for (const auto& e : adj.at(a)) if (e.to == b) return e.meters;
-        return 0;
+        for (const Edge& e : adj[a]) if (e.to == b) return e.meters;
+        return -1;
     }
 
-    int pathDistance(const vector<int>& path) const {
-        int total = 0;
-        for (int i = 1; i < (int)path.size(); ++i)
-            total += distanceBetween(path[i - 1], path[i]);
-        return total;
-    }
+    const Node& getNode(int id) const { return nodes[id]; }
 
     void displayGraph() const {
-        cout << "\\n=== DATA LOKASI DAN JALUR ===\\n";
-        for (int i = 0; i < size(); ++i) {
-            cout << nodes[i].code << " - " << nodes[i].name
-                 << " (" << nodes[i].type << ")\\n  Terhubung: ";
-            if (adj[i].empty()) cout << "belum ada jalur";
-            for (int j = 0; j < (int)adj[i].size(); ++j) {
-                const auto& e = adj[i][j];
-                cout << nodes[e.to].code << " (" << e.meters << " m";
-                if (e.blocked) cout << ", DITUTUP";
-                cout << ")";
-                if (j + 1 < (int)adj[i].size()) cout << ", ";
+        cout << "\n=== DATA LOKASI ===\n";
+        cout << "Kode\tNama Lokasi\t\t\tJenis\n";
+        cout << "------------------------------------------------------------\n";
+        for (const Node& n : nodes)
+            cout << n.code << "\t" << n.name << "\t\t" << n.type << "\n";
+
+        cout << "\n=== HUBUNGAN JALAN ===\n";
+        for (int i = 0; i < size(); i++) {
+            for (const Edge& e : adj[i]) {
+                if (e.to > i) {
+                    cout << nodes[i].code << " -- " << nodes[e.to].code
+                         << " : " << e.meters << " meter";
+                    if (e.blocked) cout << " [TERBLOKIR]";
+                    cout << "\n";
+                }
             }
-            cout << '\\n';
         }
     }
 
-    // BFS + Queue: mencari jalur dengan jumlah sisi paling sedikit.
+    // BFS menggunakan Queue untuk mencari jalur dengan jumlah sisi paling sedikit.
     vector<int> bfs(const string& startCode, const string& goalCode) const {
         int start = searchNode(startCode), goal = searchNode(goalCode);
         if (start == -1 || goal == -1) return {};
+
         vector<bool> visited(size(), false);
         vector<int> parent(size(), -1);
         queue<int> q;
+
         visited[start] = true;
         q.push(start);
+
         while (!q.empty()) {
-            int current = q.front(); q.pop();
+            int current = q.front();
+            q.pop();
             if (current == goal) break;
-            for (const auto& e : adj[current]) {
+
+            for (const Edge& e : adj[current]) {
                 if (!e.blocked && !visited[e.to]) {
                     visited[e.to] = true;
                     parent[e.to] = current;
@@ -130,6 +165,7 @@ public:
                 }
             }
         }
+
         if (!visited[goal]) return {};
         vector<int> path;
         for (int at = goal; at != -1; at = parent[at]) path.push_back(at);
@@ -137,151 +173,181 @@ public:
         return path;
     }
 
-    // DFS + Stack: menelusuri jalur alternatif sederhana (maksimal 8).
+    // DFS iteratif menggunakan Stack; menghasilkan maksimal 8 jalur sederhana.
     vector<vector<int>> dfs(const string& startCode, const string& goalCode,
                             int maxPaths = 8) const {
         int start = searchNode(startCode), goal = searchNode(goalCode);
         vector<vector<int>> results;
         if (start == -1 || goal == -1) return results;
+
         stack<vector<int>> st;
         st.push({start});
-        while (!st.empty() && (int)results.size() < maxPaths) {
-            vector<int> path = st.top(); st.pop();
+        while (!st.empty() && static_cast<int>(results.size()) < maxPaths) {
+            vector<int> path = st.top();
+            st.pop();
             int current = path.back();
-            if (current == goal) { results.push_back(path); continue; }
-            for (int i = (int)adj[current].size() - 1; i >= 0; --i) {
-                const auto& e = adj[current][i];
+
+            if (current == goal) {
+                results.push_back(path);
+                continue;
+            }
+
+            // Dibalik agar urutan pemeriksaan mengikuti urutan data adjacency list.
+            for (int i = static_cast<int>(adj[current].size()) - 1; i >= 0; i--) {
+                const Edge& e = adj[current][i];
                 if (e.blocked) continue;
-                if (find(path.begin(), path.end(), e.to) == path.end()) {
-                    vector<int> nextPath = path;
-                    nextPath.push_back(e.to);
-                    st.push(nextPath);
-                }
+                if (find(path.begin(), path.end(), e.to) != path.end()) continue;
+                vector<int> nextPath = path;
+                nextPath.push_back(e.to);
+                st.push(nextPath);
             }
         }
         return results;
     }
+
+    int pathDistance(const vector<int>& path) const {
+        int total = 0;
+        for (size_t i = 0; i + 1 < path.size(); i++) {
+            int d = distanceBetween(path[i], path[i + 1]);
+            if (d < 0) return -1;
+            total += d;
+        }
+        return total;
+    }
 };
 
-void printPath(const EvacGraph& graph, const vector<int>& path) {
-    if (path.empty()) { cout << "Jalur tidak ditemukan.\\n"; return; }
-    for (int i = 0; i < (int)path.size(); ++i) {
-        cout << graph.getNode(path[i]).name;
-        if (i + 1 < (int)path.size()) cout << " -> ";
-    }
-    cout << "\\nJumlah langkah: " << path.size() - 1
-         << "\\nPerkiraan jarak: " << graph.pathDistance(path) << " meter\\n";
+EvacGraph buildResidentialGraph() {
+    EvacGraph g;
+    g.addNode({"A", "Permukiman Warga", "Permukiman"});
+    g.addNode({"B", "Persimpangan Utara", "Persimpangan"});
+    g.addNode({"C", "Balai Desa", "Fasilitas Umum"});
+    g.addNode({"D", "Sekolah", "Fasilitas Umum"});
+    g.addNode({"E", "Puskesmas", "Fasilitas Umum"});
+    g.addNode({"F", "Tempat Pengungsian", "Pengungsian"});
+
+    g.addEdge("A", "B", 100);
+    g.addEdge("A", "C", 150);
+    g.addEdge("B", "D", 120);
+    g.addEdge("C", "D", 100);
+    g.addEdge("C", "E", 200);
+    g.addEdge("D", "F", 180);
+    g.addEdge("E", "F", 120);
+    return g;
 }
 
-void inputLocation(EvacGraph& graph) {
+void printPath(const EvacGraph& g, const vector<int>& path) {
+    if (path.empty()) {
+        cout << "Jalur tidak ditemukan.\n";
+        return;
+    }
+    for (size_t i = 0; i < path.size(); i++) {
+        cout << g.getNode(path[i]).code << " - " << g.getNode(path[i]).name;
+        if (i + 1 < path.size()) cout << "\n  |\n  v\n";
+    }
+    cout << "\nTotal jarak: " << g.pathDistance(path) << " meter\n";
+}
+
+void addLocation(EvacGraph& g) {
     Node n;
-    cout << "Kode lokasi: "; cin >> n.code;
-    cin.ignore(numeric_limits<streamsize>::max(), '\\n');
-    cout << "Nama lokasi: "; getline(cin, n.name);
-    cout << "Jenis lokasi: "; getline(cin, n.type);
-    cout << (graph.addNode(n) ? "Lokasi berhasil ditambahkan.\\n"
-                              : "Gagal. Kode mungkin sudah digunakan.\\n");
+    n.code = readText("Masukkan kode lokasi: ");
+    n.name = readText("Masukkan nama lokasi: ");
+    n.type = readText("Masukkan jenis lokasi: ");
+    if (g.addNode(n)) cout << "Data lokasi berhasil ditambahkan.\n";
+    else cout << "Gagal menambahkan. Kode mungkin sudah digunakan atau data kosong.\n";
+}
+
+void deleteLocation(EvacGraph& g) {
+    string code = readText("Masukkan kode lokasi yang akan dihapus: ");
+    if (g.deleteNode(code)) cout << "Lokasi dan semua hubungan jalannya berhasil dihapus.\n";
+    else cout << "Lokasi tidak ditemukan.\n";
+}
+
+void searchLocation(const EvacGraph& g) {
+    string code = readText("Masukkan kode lokasi yang dicari: ");
+    int id = g.searchNode(code);
+    if (id == -1) cout << "Lokasi tidak ditemukan.\n";
+    else {
+        const Node& n = g.getNode(id);
+        cout << "Lokasi ditemukan\nKode : " << n.code
+             << "\nNama : " << n.name << "\nJenis: " << n.type << "\n";
+    }
+}
+
+void addRoad(EvacGraph& g) {
+    string a = readText("Kode lokasi pertama: ");
+    string b = readText("Kode lokasi kedua: ");
+    int meters = readInt("Jarak jalan (meter): ");
+    if (g.addEdge(a, b, meters)) cout << "Jalur berhasil ditambahkan.\n";
+    else cout << "Gagal menambahkan jalur. Periksa kode, jarak, atau jalur duplikat.\n";
+}
+
+void blockRoad(EvacGraph& g) {
+    string a = readText("Kode lokasi pertama: ");
+    string b = readText("Kode lokasi kedua: ");
+    string answer = toKey(readText("Blokir jalur? (Y/T): "));
+    if (answer != "Y" && answer != "T") {
+        cout << "Pilihan tidak valid.\n";
+        return;
+    }
+    if (g.setBlocked(a, b, answer == "Y")) cout << "Status jalur berhasil diperbarui.\n";
+    else cout << "Jalur tidak ditemukan.\n";
 }
 
 int main() {
-    EvacGraph graph;
-    graph.addNode({"A", "Permukiman Warga", "Titik awal"});
-    graph.addNode({"B", "Persimpangan Utara", "Persimpangan"});
-    graph.addNode({"C", "Balai Desa", "Fasilitas umum"});
-    graph.addNode({"D", "Sekolah", "Fasilitas umum"});
-    graph.addNode({"E", "Puskesmas", "Fasilitas kesehatan"});
-    graph.addNode({"F", "Tempat Pengungsian", "Titik tujuan"});
-    graph.addEdge("A", "B", 100);
-    graph.addEdge("A", "C", 150);
-    graph.addEdge("B", "D", 120);
-    graph.addEdge("C", "D", 100);
-    graph.addEdge("C", "E", 200);
-    graph.addEdge("D", "F", 180);
-    graph.addEdge("E", "F", 120);
+    EvacGraph graph = buildResidentialGraph();
+    cout << "===============================================\n";
+    cout << " SISTEM PENCARIAN JALUR EVAKUASI BENCANA\n";
+    cout << " Graph Permukiman Warga | BFS dan DFS\n";
+    cout << "===============================================\n";
 
-    int choice;
-    do {
-        cout << "\\n===== SISTEM PENCARIAN JALUR EVAKUASI BENCANA =====\\n"
-             << "1. Tampilkan data lokasi dan jalur\\n"
-             << "2. Cari jalur evakuasi (BFS)\\n"
-             << "3. Cari jalur alternatif (DFS)\\n"
-             << "4. Tambah lokasi\\n"
-             << "5. Hapus lokasi\\n"
-             << "6. Cari lokasi\\n"
-             << "7. Tambah hubungan jalan\\n"
-             << "8. Blokir / buka jalan (simulasi banjir)\\n"
-             << "0. Keluar\\nPilih menu: ";
-        if (!(cin >> choice)) {
-            cin.clear();
-            cin.ignore(numeric_limits<streamsize>::max(), '\\n');
-            cout << "Masukkan angka yang benar.\\n";
-            continue;
+    while (true) {
+        cout << "\nMENU UTAMA\n";
+        cout << "1. Tampilkan data lokasi dan jalur\n";
+        cout << "2. Cari jalur evakuasi (BFS)\n";
+        cout << "3. Cari jalur alternatif (DFS)\n";
+        cout << "4. Tambah lokasi\n";
+        cout << "5. Hapus lokasi\n";
+        cout << "6. Cari lokasi\n";
+        cout << "7. Tambah hubungan jalan\n";
+        cout << "8. Blokir / buka jalan (simulasi banjir)\n";
+        cout << "0. Keluar\n";
+        int choice = readInt("Pilih menu: ");
+
+        if (choice == 0) {
+            cout << "Terima kasih. Tetap utamakan keselamatan.\n";
+            break;
+        } else if (choice == 1) {
+            graph.displayGraph();
+        } else if (choice == 2) {
+            string start = readText("Kode lokasi awal (contoh A): ");
+            string goal = readText("Kode tempat tujuan (contoh F): ");
+            vector<int> path = graph.bfs(start, goal);
+            cout << "\nHASIL PENCARIAN BFS\n";
+            printPath(graph, path);
+            if (!path.empty()) cout << "Jumlah langkah: " << path.size() - 1 << "\n";
+        } else if (choice == 3) {
+            string start = readText("Kode lokasi awal (contoh A): ");
+            string goal = readText("Kode tempat tujuan (contoh F): ");
+            vector<vector<int>> paths = graph.dfs(start, goal);
+            cout << "\nHASIL PENCARIAN DFS (maksimal 8 jalur)\n";
+            if (paths.empty()) cout << "Tidak ditemukan jalur alternatif.\n";
+            for (size_t i = 0; i < paths.size(); i++) {
+                cout << "\nJalur " << i + 1 << ":\n";
+                printPath(graph, paths[i]);
+            }
+        } else if (choice == 4) {
+            addLocation(graph);
+        } else if (choice == 5) {
+            deleteLocation(graph);
+        } else if (choice == 6) {
+            searchLocation(graph);
+        } else if (choice == 7) {
+            addRoad(graph);
+        } else if (choice == 8) {
+            blockRoad(graph);
+        } else {
+            cout << "Menu tidak tersedia. Silakan pilih kembali.\n";
         }
-        string from, to;
-        int meters;
-        switch (choice) {
-            case 1: graph.displayGraph(); break;
-            case 2:
-                cout << "Kode lokasi awal: "; cin >> from;
-                cout << "Kode tujuan: "; cin >> to;
-                cout << "\\nHASIL BFS:\\n";
-                printPath(graph, graph.bfs(from, to));
-                break;
-            case 3: {
-                cout << "Kode lokasi awal: "; cin >> from;
-                cout << "Kode tujuan: "; cin >> to;
-                auto paths = graph.dfs(from, to);
-                cout << "\\nHASIL DFS (maksimal 8 jalur alternatif):\\n";
-                if (paths.empty()) cout << "Jalur tidak ditemukan.\\n";
-                for (int i = 0; i < (int)paths.size(); ++i) {
-                    cout << "Alternatif " << i + 1 << ": ";
-                    printPath(graph, paths[i]);
-                }
-                break;
-            }
-            case 4: inputLocation(graph); break;
-            case 5:
-                cout << "Kode lokasi yang dihapus: "; cin >> from;
-                cout << (graph.deleteNode(from) ? "Lokasi berhasil dihapus.\\n"
-                                                : "Lokasi tidak ditemukan.\\n");
-                break;
-            case 6: {
-                cout << "Kode lokasi yang dicari: "; cin >> from;
-                int id = graph.searchNode(from);
-                if (id == -1) cout << "Lokasi tidak ditemukan.\\n";
-                else {
-                    const auto& n = graph.getNode(id);
-                    cout << "Ditemukan: " << n.code << " - " << n.name
-                         << " (" << n.type << ")\\n";
-                }
-                break;
-            }
-            case 7:
-                cout << "Kode lokasi pertama: "; cin >> from;
-                cout << "Kode lokasi kedua: "; cin >> to;
-                cout << "Jarak jalan (meter): "; cin >> meters;
-                cout << (graph.addEdge(from, to, meters)
-                    ? "Hubungan jalan berhasil ditambahkan.\\n"
-                    : "Gagal menambahkan jalan.\\n");
-                break;
-            case 8: {
-                cout << "Kode lokasi pertama: "; cin >> from;
-                cout << "Kode lokasi kedua: "; cin >> to;
-                cout << "Status (1 = blokir, 0 = buka): ";
-                int status; cin >> status;
-                if (status != 0 && status != 1)
-                    cout << "Status harus 0 atau 1.\\n";
-                else
-                    cout << (graph.setBlocked(from, to, status == 1)
-                        ? "Status jalan berhasil diubah.\\n"
-                        : "Jalan tidak ditemukan.\\n");
-                break;
-            }
-            case 0:
-                cout << "Program selesai. Ikuti informasi resmi petugas saat darurat.\\n";
-                break;
-            default: cout << "Menu tidak tersedia.\\n";
-        }
-    } while (choice != 0);
+    }
     return 0;
 }
