@@ -5,7 +5,7 @@ Dokumen ini berisi rancangan alur program dan gambar flowchart yang digunakan da
 
 ## 1. Flowchart Utama
 
-![Flowchart Utama](<flowchart utama.jpeg>)
+![Flowchart Utama](flowchart%20utama.jpeg)
 
 ```mermaid
 flowchart TD
@@ -26,7 +26,7 @@ flowchart TD
 
 ## 2. Flowchart Input Graph
 
-![Flowchart Input Data](<flowchart input data.jpeg>)
+![Flowchart Input Data](flowchart%20input%20data.jpeg)
 
 ```mermaid
 flowchart TD
@@ -43,7 +43,7 @@ flowchart TD
 
 ## 3. Flowchart Traversal BFS dan DFS
 
-![Flowchart BFS dan DFS](<flowchart BFS dan DFS.jpeg>)
+![Flowchart BFS dan DFS](flowchart%20BFS%20dan%20DFS.jpeg)
 
 ### A. Algoritma BFS
 
@@ -86,7 +86,7 @@ flowchart TD
 
 ## 4. Flowchart Operasi Node
 
-![Flowchart Operasi Node](<flowchart operasi node.jpeg>)
+![Flowchart Operasi Node](flowchart%20operasi%20node.jpeg)
 
 ```mermaid
 flowchart TD
@@ -104,4 +104,4 @@ flowchart TD
 
 ## 5. Flowchart Output
 
-![Flowchart Output](<flowchart ouput.jpeg>)
+![Flowchart Output](flowchart%20ouput.jpeg)
