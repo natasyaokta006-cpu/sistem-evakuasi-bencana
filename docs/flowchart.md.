@@ -1,8 +1,11 @@
-# Flowchart Sistem
 
-Dokumen ini berisi rancangan alur program. Cocokkan kembali dengan flowchart gambar yang sudah dibuat untuk laporan.
+# Flowchart Sistem Pencarian Jalur Evakuasi
+
+Dokumen ini berisi rancangan alur program dan gambar flowchart yang digunakan dalam laporan.
 
 ## 1. Flowchart Utama
+
+![Flowchart Utama](<flowchart utama.jpeg>)
 
 ```mermaid
 flowchart TD
@@ -23,6 +26,8 @@ flowchart TD
 
 ## 2. Flowchart Input Graph
 
+![Flowchart Input Data](<flowchart input data.jpeg>)
+
 ```mermaid
 flowchart TD
     A([Mulai]) --> B[Inisialisasi Graph Kosong]
@@ -36,7 +41,11 @@ flowchart TD
     H --> I([Selesai])
 ```
 
-## 3. Flowchart Traversal BFS
+## 3. Flowchart Traversal BFS dan DFS
+
+![Flowchart BFS dan DFS](<flowchart BFS dan DFS.jpeg>)
+
+### A. Algoritma BFS
 
 ```mermaid
 flowchart TD
@@ -56,7 +65,7 @@ flowchart TD
     L --> M
 ```
 
-## 4. Flowchart Traversal DFS
+### B. Algoritma DFS
 
 ```mermaid
 flowchart TD
@@ -75,7 +84,9 @@ flowchart TD
     F --> L([Selesai])
 ```
 
-## 5. Flowchart Operasi Node dan Output
+## 4. Flowchart Operasi Node
+
+![Flowchart Operasi Node](<flowchart operasi node.jpeg>)
 
 ```mermaid
 flowchart TD
@@ -90,4 +101,7 @@ flowchart TD
     G --> H[Tampilkan Data atau Hasil]
     H --> I([Selesai])
 ```
-![Flowchart Utama](flowchart-utama.png)
+
+## 5. Flowchart Output
+
+![Flowchart Output](<flowchart ouput.jpeg>)
